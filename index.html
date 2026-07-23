@@ -158,6 +158,7 @@
     position: absolute;
     top: 16px;
     left: 16px;
+    z-index: 10;
     max-width: 240px;
     background: rgba(38, 38, 38, 0.9);
     border: 1px solid var(--border);
@@ -168,11 +169,123 @@
     color: #cfcfcf;
   }
 
+  .theory-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
   .theory-box strong {
-    display: block;
-    margin-bottom: 4px;
     color: var(--accent);
     font-size: 0.85rem;
+  }
+
+  .theory-toggle-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #1f1f1f;
+    color: var(--accent);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .theory-toggle-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .theory-body {
+    margin-top: 6px;
+    max-height: 140px;
+    opacity: 1;
+    overflow: hidden;
+    transition: max-height 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
+  }
+
+  .theory-box.collapsed .theory-body {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+  }
+
+  /* ---------- CELEBRATION (perfect Pythagorean triples) ---------- */
+
+  .celebration-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    top: -20px;
+    width: 8px;
+    height: 14px;
+    opacity: 0.95;
+    animation-name: confettiFall;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
+  }
+
+  .bubble-face-wrapper {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%) scale(0);
+    text-align: center;
+    animation: bubblePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               bubbleBob 1.6s ease-in-out 0.5s infinite;
+  }
+
+  .bubble-face-wrapper.fade-out {
+    animation: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+
+  @keyframes bubblePop {
+    0%   { transform: translate(-50%, -50%) scale(0); }
+    65%  { transform: translate(-50%, -50%) scale(1.15); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  @keyframes bubbleBob {
+    0%, 100% { margin-top: 0; }
+    50% { margin-top: -12px; }
+  }
+
+  .bubble-eye-right {
+    animation: bubbleWink 0.35s ease 0.9s 1;
+    transform-origin: center;
+  }
+
+  @keyframes bubbleWink {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.12); }
+  }
+
+  .triple-caption {
+    margin-top: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 0 8px rgba(78, 161, 255, 0.9);
   }
 
   .svg-label {
@@ -222,13 +335,19 @@
 
   <!-- RIGHT PANEL: SVG geometry -->
   <div class="panel" id="right-panel">
-    <div class="theory-box">
-      <strong>Pythagorean Theorem</strong>
-      In a right triangle, the square built on the hypotenuse (c) has the
-      same area as the sum of the squares built on the two legs (a and b):
-      a&sup2; + b&sup2; = c&sup2;.
+    <div class="theory-box" id="theory-box">
+      <div class="theory-header">
+        <strong>Pythagorean Theorem</strong>
+        <button type="button" class="theory-toggle-btn" id="theory-toggle-btn" aria-expanded="true" aria-label="Collapse theory box">&minus;</button>
+      </div>
+      <div class="theory-body" id="theory-body">
+        In a right triangle, the square built on the hypotenuse (c) has the
+        same area as the sum of the squares built on the two legs (a and b):
+        a&sup2; + b&sup2; = c&sup2;.
+      </div>
     </div>
     <svg id="canvas" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="celebration-layer" id="celebration-layer"></div>
   </div>
 
 </div>
@@ -251,6 +370,9 @@
   const valueA = document.getElementById("value-a");
   const valueB = document.getElementById("value-b");
   const equationLive = document.getElementById("equation-live");
+  const theoryBox = document.getElementById("theory-box");
+  const theoryToggleBtn = document.getElementById("theory-toggle-btn");
+  const celebrationLayer = document.getElementById("celebration-layer");
 
   // Target values come straight from the sliders (integers 1-15).
   // Current values are eased toward the targets every frame so that
@@ -259,7 +381,8 @@
     targetA: parseFloat(sliderA.value),
     targetB: parseFloat(sliderB.value),
     currentA: parseFloat(sliderA.value),
-    currentB: parseFloat(sliderB.value)
+    currentB: parseFloat(sliderB.value),
+    lastCelebratedKey: null // remembers which (a,b) pair we already celebrated
   };
 
   // ------------------------------------------------------------------
@@ -485,6 +608,87 @@
   }
 
   // ------------------------------------------------------------------
+  // CELEBRATION
+  //
+  // Whenever a and b settle on whole numbers that form a "perfect"
+  // Pythagorean triple (3-4-5, 5-12-13, 8-15-17, ...) - i.e. c also
+  // comes out to a whole number - we throw a little party: confetti
+  // falls and a winking 3D-style bubble face pops up. Just for fun.
+  // ------------------------------------------------------------------
+
+  const CONFETTI_COLORS = ["#4ea1ff", "#ff6b6b", "#ffd93d", "#6bffb8", "#c792ff", "#ff9f4e"];
+
+  function spawnConfetti() {
+    const pieceCount = 42;
+    for (let i = 0; i < pieceCount; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      piece.style.animationDuration = `${1.4 + Math.random() * 1.2}s`;
+      piece.style.animationDelay = `${Math.random() * 0.4}s`;
+      piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+      celebrationLayer.appendChild(piece);
+      piece.addEventListener("animationend", () => piece.remove());
+    }
+  }
+
+  // Builds a small 3D-looking bubble face (SVG) that winks once, bobs
+  // gently, then fades away.
+  function spawnBubbleFace(a, b, c) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "bubble-face-wrapper";
+    wrapper.innerHTML = `
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <defs>
+          <radialGradient id="bubbleShine" cx="35%" cy="30%" r="75%">
+            <stop offset="0%" stop-color="#eaf6ff" stop-opacity="0.95"/>
+            <stop offset="45%" stop-color="#4ea1ff" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#1f6fd6" stop-opacity="0.9"/>
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="70" r="58" fill="url(#bubbleShine)" stroke="#ffffff" stroke-width="2"/>
+        <ellipse cx="50" cy="45" rx="18" ry="10" fill="#ffffff" opacity="0.35"/>
+        <circle class="bubble-eye-left" cx="52" cy="65" r="7" fill="#1f1f1f"/>
+        <circle class="bubble-eye-right" cx="88" cy="65" r="7" fill="#1f1f1f"/>
+        <path d="M 48 88 Q 70 108 92 88" stroke="#1f1f1f" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="triple-caption">${a}-${b}-${c} &#10024; Perfect Triple!</div>
+    `;
+    celebrationLayer.appendChild(wrapper);
+
+    // Let it pop, bob and wink for a bit, then fade it out and remove it.
+    setTimeout(() => {
+      wrapper.classList.add("fade-out");
+      wrapper.addEventListener("transitionend", () => wrapper.remove());
+    }, 2600);
+  }
+
+  function triggerCelebration(a, b, c) {
+    celebrationLayer.innerHTML = ""; // clear any leftover celebration first
+    spawnConfetti();
+    spawnBubbleFace(a, b, c);
+  }
+
+  // Checks whether the currently settled a/b sliders form a perfect
+  // triple, and fires the celebration once per new match.
+  function checkForPerfectTriple(a, b, c) {
+    const isSettled = state.currentA === state.targetA && state.currentB === state.targetB;
+    const isWholeNumberHypotenuse = Math.abs(c - Math.round(c)) < 1e-6;
+
+    if (isSettled && isWholeNumberHypotenuse) {
+      const key = `${a}-${b}`;
+      if (state.lastCelebratedKey !== key) {
+        state.lastCelebratedKey = key;
+        triggerCelebration(a, b, Math.round(c));
+      }
+    } else {
+      // Reset so moving away and back to the same triple celebrates again.
+      state.lastCelebratedKey = null;
+    }
+  }
+
+  // ------------------------------------------------------------------
   // ANIMATION LOOP
   //
   // Every frame, current values ease toward the slider targets. This
@@ -501,6 +705,7 @@
     if (Math.abs(state.targetB - state.currentB) < 0.001) state.currentB = state.targetB;
 
     render();
+    checkForPerfectTriple(state.currentA, state.currentB, Math.sqrt(state.currentA ** 2 + state.currentB ** 2));
     requestAnimationFrame(animate);
   }
 
@@ -514,6 +719,13 @@
 
   sliderB.addEventListener("input", () => {
     state.targetB = parseFloat(sliderB.value);
+  });
+
+  theoryToggleBtn.addEventListener("click", () => {
+    const collapsed = theoryBox.classList.toggle("collapsed");
+    theoryToggleBtn.textContent = collapsed ? "+" : "−";
+    theoryToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    theoryToggleBtn.setAttribute("aria-label", collapsed ? "Expand theory box" : "Collapse theory box");
   });
 
   requestAnimationFrame(animate);
