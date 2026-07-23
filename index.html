@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pythagorean Theorem Visualizer</title>
+<style>
+  :root{
+    --bg:#1f1f1f;
+    --panel:#262626;
+    --border:#333;
+    --text:#ffffff;
+    --accent:#4ea1ff;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 100vh;
+  }
+
+  .panel {
+    flex: 1 1 50%;
+    width: 50%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  /* ---------- LEFT PANEL ---------- */
+
+  #left-panel {
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .equation-main {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3.6rem);
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  .equation-live {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+    text-align: center;
+    color: var(--accent);
+  }
+
+  .sliders {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .slider-label {
+    font-size: 1.3rem;
+    font-family: 'Times New Roman', Georgia, serif;
+    font-style: italic;
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  .slider-value {
+    width: 34px;
+    flex-shrink: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: #3a3a3a;
+    outline: none;
+    border: 1px solid var(--border);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(78, 161, 255, 0.7);
+    transition: transform 0.1s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(78, 161, 255, 0.7);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #3a3a3a;
+  }
+
+  /* ---------- RIGHT PANEL ---------- */
+
+  #right-panel {
+    padding: 12px;
+    position: relative;
+  }
+
+  #canvas {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .theory-box {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    max-width: 240px;
+    background: rgba(38, 38, 38, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #cfcfcf;
+  }
+
+  .theory-box strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--accent);
+    font-size: 0.85rem;
+  }
+
+  .svg-label {
+    fill: var(--text);
+    font-family: 'Times New Roman', Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+
+  @media (max-width: 800px) {
+    .app {
+      flex-direction: column;
+    }
+    .panel {
+      width: 100%;
+      flex: 1 1 50%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- LEFT PANEL: equations + controls -->
+  <div class="panel" id="left-panel">
+    <div class="equation-main">a&sup2; + b&sup2; = c&sup2;</div>
+    <div class="equation-live" id="equation-live">c = &radic;(a&sup2; + b&sup2;) = 21.21</div>
+
+    <div class="sliders">
+      <div class="slider-row">
+        <span class="slider-label">a</span>
+        <input type="range" id="slider-a" min="1" max="15" step="1" value="15">
+        <span class="slider-value" id="value-a">15</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">b</span>
+        <input type="range" id="slider-b" min="1" max="15" step="1" value="15">
+        <span class="slider-value" id="value-b">15</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: SVG geometry -->
+  <div class="panel" id="right-panel">
+    <div class="theory-box">
+      <strong>Pythagorean Theorem</strong>
+      In a right triangle, the square built on the hypotenuse (c) has the
+      same area as the sum of the squares built on the two legs (a and b):
+      a&sup2; + b&sup2; = c&sup2;.
+    </div>
+    <svg id="canvas" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ------------------------------------------------------------------
+  // CONSTANTS & STATE
+  // ------------------------------------------------------------------
+
+  const VIEW_SIZE = 600;      // width & height of the SVG viewBox (square)
+  const PADDING_RATIO = 0.16; // fraction of view size reserved as margin
+  const SMOOTHING = 0.18;     // easing factor per animation frame (0-1)
+
+  const svg = document.getElementById("canvas");
+  const sliderA = document.getElementById("slider-a");
+  const sliderB = document.getElementById("slider-b");
+  const valueA = document.getElementById("value-a");
+  const valueB = document.getElementById("value-b");
+  const equationLive = document.getElementById("equation-live");
+
+  // Target values come straight from the sliders (integers 1-15).
+  // Current values are eased toward the targets every frame so that
+  // dragging a slider produces a smooth animated redraw instead of a snap.
+  const state = {
+    targetA: parseFloat(sliderA.value),
+    targetB: parseFloat(sliderB.value),
+    currentA: parseFloat(sliderA.value),
+    currentB: parseFloat(sliderB.value)
+  };
+
+  // ------------------------------------------------------------------
+  // GEOMETRY HELPERS
+  //
+  // Working coordinate system (math space, y-axis pointing UP):
+  //   A = (0, 0)   bottom-left  -> the right-angle vertex
+  //   B = (a, 0)   bottom-right
+  //   C = (0, b)   top-left
+  //
+  //   AB is the leg of length a
+  //   AC is the leg of length b
+  //   BC is the hypotenuse of length c = sqrt(a^2 + b^2)
+  // ------------------------------------------------------------------
+
+  // Builds every point needed for the drawing purely from a and b.
+  // No coordinate is ever hardcoded - everything is derived with vectors.
+  function computeGeometry(a, b) {
+    const c = Math.sqrt(a * a + b * b);
+
+    const A = { x: 0, y: 0 };
+    const B = { x: a, y: 0 };
+    const C = { x: 0, y: b };
+
+    // Square built on leg AB: extends straight down (away from C),
+    // since AB is horizontal its perpendicular is simply the y-axis.
+    const squareA = [
+      A,
+      B,
+      { x: a, y: -a },
+      { x: 0, y: -a }
+    ];
+
+    // Square built on leg AC: extends straight left (away from B),
+    // since AC is vertical its perpendicular is simply the x-axis.
+    const squareB = [
+      A,
+      C,
+      { x: -b, y: b },
+      { x: -b, y: 0 }
+    ];
+
+    // Square built on the hypotenuse BC. This one is rotated, so it is
+    // computed with vector math instead of axis-aligned offsets:
+    //   BC vector = C - B
+    //   n = perpendicular to BC, rotated so it points AWAY from A
+    //     (rotating (dx,dy) by -90 degrees gives (dy,-dx); the sign is
+    //      chosen so n has a positive dot product with (midpoint - A))
+    // Adding n to B and C "extrudes" the hypotenuse outward into a square.
+    const n = { x: b, y: a }; // pre-computed perpendicular of length c, pointing away from A
+    const D = { x: C.x + n.x, y: C.y + n.y };
+    const E = { x: B.x + n.x, y: B.y + n.y };
+    const squareC = [B, C, D, E];
+
+    // Small marker that sits in the right angle at vertex A.
+    const markerSize = Math.min(a, b) * 0.14;
+    const rightAngleMarker = [
+      { x: markerSize, y: 0 },
+      { x: markerSize, y: markerSize },
+      { x: 0, y: markerSize }
+    ];
+
+    // Midpoints used to anchor the a / b / c text labels, nudged outward
+    // (away from the triangle interior) so they sit clear of the strokes.
+    const labelOffset = Math.max(a, b) * 0.09;
+    const labelA = { x: a / 2, y: -labelOffset };                 // below AB
+    const labelB = { x: -labelOffset, y: b / 2 };                 // left of AC
+    const nUnit = { x: b / c, y: a / c };
+    const midBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+    const labelC = {
+      x: midBC.x + nUnit.x * labelOffset,
+      y: midBC.y + nUnit.y * labelOffset
+    };
+
+    return { a, b, c, A, B, C, squareA, squareB, squareC, rightAngleMarker, labelA, labelB, labelC };
+  }
+
+  // Computes a uniform scale + offset that fits every point of the
+  // geometry inside the SVG viewBox, with padding, preserving aspect ratio.
+  function computeProjection(geometry) {
+    const points = [
+      geometry.A, geometry.B, geometry.C,
+      ...geometry.squareA, ...geometry.squareB, ...geometry.squareC
+    ];
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+
+    const shapeWidth = maxX - minX;
+    const shapeHeight = maxY - minY;
+    const padding = VIEW_SIZE * PADDING_RATIO;
+    const available = VIEW_SIZE - padding * 2;
+
+    const scale = Math.min(available / shapeWidth, available / shapeHeight);
+
+    // Center the scaled shape inside the viewBox.
+    const drawnWidth = shapeWidth * scale;
+    const drawnHeight = shapeHeight * scale;
+    const offsetX = (VIEW_SIZE - drawnWidth) / 2 - minX * scale;
+    const offsetY = (VIEW_SIZE - drawnHeight) / 2 - minY * scale;
+
+    // Converts a math-space point (y-up) into an SVG-space point (y-down).
+    return function toSvg(p) {
+      return {
+        x: p.x * scale + offsetX,
+        y: VIEW_SIZE - (p.y * scale + offsetY)
+      };
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // SVG DRAWING PRIMITIVES
+  // ------------------------------------------------------------------
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function makeElement(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) el.setAttribute(key, attrs[key]);
+    return el;
+  }
+
+  function pointsToString(points) {
+    return points.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+  }
+
+  // Draws the right triangle A-B-C as an outlined (unfilled) polygon.
+  function drawTriangle(toSvg, geometry) {
+    const pts = [geometry.A, geometry.B, geometry.C].map(toSvg);
+    return makeElement("polygon", {
+      points: pointsToString(pts),
+      fill: "none",
+      stroke: "#4ea1ff",
+      "stroke-width": "2"
+    });
+  }
+
+  // Generic square drawer: reused for the squares on a, b and c.
+  function drawSquare(toSvg, corners) {
+    const pts = corners.map(toSvg);
+    return makeElement("polygon", {
+      points: pointsToString(pts),
+      fill: "none",
+      stroke: "#4ea1ff",
+      "stroke-width": "2"
+    });
+  }
+
+  // Draws the small right-angle indicator at vertex A.
+  function drawRightAngleMarker(toSvg, geometry) {
+    const pts = [geometry.A, ...geometry.rightAngleMarker].map(toSvg);
+    // Only the two inner segments are needed (open polyline, no fill).
+    const path = `M ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)} ` +
+                 `L ${pts[2].x.toFixed(2)} ${pts[2].y.toFixed(2)} ` +
+                 `L ${pts[3].x.toFixed(2)} ${pts[3].y.toFixed(2)}`;
+    return makeElement("path", {
+      d: path,
+      fill: "none",
+      stroke: "#4ea1ff",
+      "stroke-width": "2"
+    });
+  }
+
+  // Draws the a / b / c letter labels next to their respective sides.
+  function drawLabels(toSvg, geometry) {
+    const group = document.createDocumentFragment();
+
+    const labelDefs = [
+      { text: "a", pos: geometry.labelA },
+      { text: "b", pos: geometry.labelB },
+      { text: "c", pos: geometry.labelC }
+    ];
+
+    for (const def of labelDefs) {
+      const p = toSvg(def.pos);
+      const textEl = makeElement("text", {
+        x: p.x.toFixed(2),
+        y: p.y.toFixed(2),
+        class: "svg-label",
+        "font-size": "22"
+      });
+      textEl.textContent = def.text;
+      group.appendChild(textEl);
+    }
+
+    return group;
+  }
+
+  // Updates the live "c = sqrt(a^2+b^2) = value" readout, plus the
+  // numeric value badges beside each slider.
+  function updateEquation(a, b, c) {
+    equationLive.innerHTML =
+      `c = &radic;(a&sup2; + b&sup2;) = ${c.toFixed(2)}`;
+    valueA.textContent = Math.round(a);
+    valueB.textContent = Math.round(b);
+  }
+
+  // ------------------------------------------------------------------
+  // MASTER RENDER
+  // ------------------------------------------------------------------
+
+  function render() {
+    const geometry = computeGeometry(state.currentA, state.currentB);
+    const toSvg = computeProjection(geometry);
+
+    // Clear previous frame's shapes before redrawing (avoids flicker
+    // because we rebuild the whole scene graph in one synchronous pass).
+    svg.innerHTML = "";
+
+    svg.appendChild(drawSquare(toSvg, geometry.squareA));
+    svg.appendChild(drawSquare(toSvg, geometry.squareB));
+    svg.appendChild(drawSquare(toSvg, geometry.squareC));
+    svg.appendChild(drawTriangle(toSvg, geometry));
+    svg.appendChild(drawRightAngleMarker(toSvg, geometry));
+    svg.appendChild(drawLabels(toSvg, geometry));
+
+    updateEquation(state.currentA, state.currentB, geometry.c);
+  }
+
+  // ------------------------------------------------------------------
+  // ANIMATION LOOP
+  //
+  // Every frame, current values ease toward the slider targets. This
+  // keeps every redraw smooth (no instant jumps) whether the user drags
+  // the slider quickly or slowly.
+  // ------------------------------------------------------------------
+
+  function animate() {
+    state.currentA += (state.targetA - state.currentA) * SMOOTHING;
+    state.currentB += (state.targetB - state.currentB) * SMOOTHING;
+
+    // Snap once close enough to avoid endless sub-pixel redraws.
+    if (Math.abs(state.targetA - state.currentA) < 0.001) state.currentA = state.targetA;
+    if (Math.abs(state.targetB - state.currentB) < 0.001) state.currentB = state.targetB;
+
+    render();
+    requestAnimationFrame(animate);
+  }
+
+  // ------------------------------------------------------------------
+  // EVENTS
+  // ------------------------------------------------------------------
+
+  sliderA.addEventListener("input", () => {
+    state.targetA = parseFloat(sliderA.value);
+  });
+
+  sliderB.addEventListener("input", () => {
+    state.targetB = parseFloat(sliderB.value);
+  });
+
+  requestAnimationFrame(animate);
+})();
+</script>
+
+</body>
+</html>
